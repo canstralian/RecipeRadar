@@ -134,7 +134,7 @@ export default function ChatArea({ session, sidebarExpanded, onToggleSidebar }: 
             />
           ))
         )}
-        
+
         {isSending && (
           <div className="flex justify-start">
             <div className="max-w-4xl w-full">
@@ -160,7 +160,7 @@ export default function ChatArea({ session, sidebarExpanded, onToggleSidebar }: 
             </div>
           </div>
         )}
-        
+
         <div ref={messagesEndRef} />
       </div>
 

@@ -1,119 +1,102 @@
 import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Paperclip, Mic, Send } from "lucide-react";
+import { Send, Square } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface ChatInputProps {
-  onSendMessage: (content: string) => void;
+  onSendMessage: (message: string) => void;
   disabled?: boolean;
+  isLoading?: boolean;
+  onStop?: () => void;
 }
 
-export default function ChatInput({ onSendMessage, disabled = false }: ChatInputProps) {
+export function ChatInput({
+  onSendMessage,
+  disabled = false,
+  isLoading = false,
+  onStop,
+}: ChatInputProps) {
   const [message, setMessage] = useState("");
-  const [isComposing, setIsComposing] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const adjustTextareaHeight = () => {
-    const textarea = textareaRef.current;
-    if (textarea) {
-      textarea.style.height = 'auto';
-      const newHeight = Math.min(textarea.scrollHeight, 200); // Max height of ~8 lines
-      textarea.style.height = `${newHeight}px`;
-    }
-  };
-
-  useEffect(() => {
-    adjustTextareaHeight();
-  }, [message]);
-
-  const handleSubmit = () => {
-    if (message.trim() && !disabled && !isComposing) {
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (message.trim() && !disabled) {
       onSendMessage(message.trim());
       setMessage("");
     }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey && !isComposing) {
+    if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
-      handleSubmit();
+      handleSubmit(e);
     }
   };
 
-  const characterCount = message.length;
-  const maxCharacters = 4000;
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+      textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
+    }
+  }, [message]);
 
   return (
-    <div className="bg-card border-t border-border p-4" data-testid="chat-input-container">
-      <div className="max-w-4xl mx-auto">
-        <div className="relative">
-          <div className="bg-input border border-border rounded-xl px-4 py-3 focus-within:ring-2 focus-within:ring-ring transition-all">
-            <div className="flex items-end space-x-3">
-              <div className="flex-1">
-                <Textarea
-                  ref={textareaRef}
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  onCompositionStart={() => setIsComposing(true)}
-                  onCompositionEnd={() => setIsComposing(false)}
-                  placeholder="Ask Claude about architecture, coding, debugging, or system design..."
-                  className="min-h-[24px] max-h-[200px] bg-transparent border-0 resize-none focus-visible:ring-0 focus-visible:ring-offset-0 text-sm leading-relaxed p-0"
-                  disabled={disabled}
-                  rows={1}
-                  data-testid="input-message"
-                />
-              </div>
-              <div className="flex items-center space-x-2 flex-shrink-0">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="w-8 h-8 p-0"
-                  title="Attach File"
-                  disabled={disabled}
-                  data-testid="button-attach-file"
-                >
-                  <Paperclip className="w-4 h-4" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="w-8 h-8 p-0"
-                  title="Voice Input"
-                  disabled={disabled}
-                  data-testid="button-voice-input"
-                >
-                  <Mic className="w-4 h-4" />
-                </Button>
-                <Button
-                  onClick={handleSubmit}
-                  disabled={!message.trim() || disabled || isComposing || characterCount > maxCharacters}
-                  className="w-9 h-9 bg-primary hover:bg-primary/90 text-primary-foreground p-0"
-                  data-testid="button-send-message"
-                >
-                  <Send className="w-4 h-4" />
-                </Button>
-              </div>
-            </div>
-          </div>
-          
-          {/* Input Footer */}
-          <div className="flex items-center justify-between mt-2 px-1">
-            <div className="flex items-center space-x-4 text-xs text-muted-foreground">
-              <span>
-                Press <kbd className="px-1.5 py-0.5 bg-muted rounded text-xs">Enter</kbd> to send, <kbd className="px-1.5 py-0.5 bg-muted rounded text-xs">Shift+Enter</kbd> for new line
-              </span>
-            </div>
-            <div className="flex items-center space-x-2 text-xs text-muted-foreground">
-              <span className={characterCount > maxCharacters ? 'text-destructive' : ''}>
-                {characterCount}/{maxCharacters}
-              </span>
-              <div className="w-1 h-1 bg-muted-foreground rounded-full"></div>
-              <span>Claude 4.1</span>
-            </div>
-          </div>
+    <div className="relative border-t border-border/50 bg-background/95 backdrop-blur-xl supports-[backdrop-filter]:bg-background/80 p-6">
+      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-border to-transparent" />
+      <form onSubmit={handleSubmit} className="flex gap-3 max-w-4xl mx-auto">
+        <div className="relative flex-1">
+          <Textarea
+            ref={textareaRef}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Type your message..."
+            disabled={disabled}
+            className={cn(
+              "min-h-[60px] max-h-[200px] resize-none pr-4 textarea-auto-resize",
+              "bg-card/80 border-border/50 backdrop-blur-sm",
+              "focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all duration-300",
+              "placeholder:text-muted-foreground/70",
+              "shadow-sm hover:shadow-md focus:shadow-lg"
+            )}
+          />
+          <div className="absolute inset-0 rounded-md bg-gradient-to-br from-primary/5 to-transparent pointer-events-none" />
         </div>
-      </div>
+        <div className="flex flex-col gap-2">
+          {isLoading && onStop ? (
+            <Button
+              type="button"
+              onClick={onStop}
+              variant="outline"
+              size="icon"
+              className={cn(
+                "h-[60px] w-[60px] transition-all duration-200",
+                "hover:bg-destructive hover:text-destructive-foreground",
+                "shadow-sm hover:shadow-md glow-effect"
+              )}
+            >
+              <Square className="h-5 w-5" />
+            </Button>
+          ) : (
+            <Button
+              type="submit"
+              disabled={disabled || !message.trim()}
+              size="icon"
+              className={cn(
+                "h-[60px] w-[60px] transition-all duration-300",
+                "bg-gradient-to-br from-primary to-primary/80",
+                "hover:from-primary/90 hover:to-primary/70",
+                "shadow-lg hover:shadow-xl disabled:opacity-50",
+                "glow-effect hover-lift"
+              )}
+            >
+              <Send className="h-5 w-5" />
+            </Button>
+          )}
+        </div>
+      </form>
     </div>
   );
 }
